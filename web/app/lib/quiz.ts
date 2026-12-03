@@ -170,17 +170,45 @@ export const buildQuiz = (sec: Section, opt: BuildOptions): Question[] => {
     return shuffle(items.map((_, j) => j), rng).slice(0, count)
       .map(i => makeQuestion(sec, items, i, "part5", "en", rng)).filter((q): q is Question => !!q);
   }
-  const types: QType[] = ["meaning", "foreign", ...(opt.tts ? ["listen" as const] : [])];
   const out: Question[] = [];
   for(const i of shuffle(items.map((_, j) => j), rng)){
     if(out.length >= count) break;
-    const lang = pick(opt.langs, rng);
-    // 개념 섹션은 빈칸 문제를 먼저 시도하고, 못 만들면 다른 유형으로
-    const tryTypes: QType[] = sec.type === "concept" && rng() < 0.6 ? ["cloze", pick(types, rng)] : [pick(types, rng)];
-    for(const t of tryTypes){
-      const q = makeQuestion(sec, items, i, t, lang, rng);
-      if(q){ out.push(q); break; }
-    }
+    const q = randomQuestion(sec, items, i, opt, rng);
+    if(q) out.push(q);
+  }
+  return out;
+};
+
+/** 항목 하나로 무작위 유형·언어 문제 (주제 문제 풀기와 랜덤 시험이 같은 규칙을 쓴다) */
+const randomQuestion = (sec: Section, items: QItem[], i: number, opt: { langs: QLang[]; tts: boolean }, rng: Rng) => {
+  const types: QType[] = ["meaning", "foreign", ...(opt.tts ? ["listen" as const] : [])];
+  const lang = pick(opt.langs, rng);
+  // 개념 섹션은 빈칸 문제를 먼저 시도하고, 못 만들면 다른 유형으로
+  const tryTypes: QType[] = sec.type === "concept" && rng() < 0.6 ? ["cloze", pick(types, rng)] : [pick(types, rng)];
+  for(const t of tryTypes){
+    const q = makeQuestion(sec, items, i, t, lang, rng);
+    if(q) return q;
+  }
+  return null;
+};
+
+/* ───────── 랜덤 시험 (v2.5): 고른 단계들의 여러 주제에서 무작위 출제 ───────── */
+export interface ExamSource { section: Section; stageSlug: string }
+export interface ExamOptions { langs: QLang[]; tts: boolean; count: number; rng?: Rng }
+
+/** 출제 가능한 모든 (섹션, 항목)을 섞어 앞에서부터 낸다 → 항목 수에 비례, 같은 항목은 한 번만 */
+export const buildExam = (sources: ExamSource[], opt: ExamOptions): Question[] => {
+  const rng = opt.rng ?? Math.random;
+  if(!opt.langs.length) return [];
+  const pool = sources
+    .filter(({ section }) => quizzable(section) && !englishOnly(section))
+    .map(({ section }) => ({ section, items: toQItems(section) }));
+  const slots = pool.flatMap((p, k) => p.items.map((_, i) => [k, i] as const));
+  const out: Question[] = [];
+  for(const [k, i] of shuffle(slots, rng)){
+    if(out.length >= opt.count) break;
+    const q = randomQuestion(pool[k].section, pool[k].items, i, opt, rng);
+    if(q) out.push(q);
   }
   return out;
 };

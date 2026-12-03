@@ -176,6 +176,8 @@ test.describe("웹앱 동작", () => {
   });
 
   test("발음 버튼이 보여도 단계 목록과 주제 페이지에 가로 스크롤이 생기지 않는다", async ({ page }) => {
+    // 무거운 페이지 8개를 차례로 연다: 병렬 실행 중 PC가 바쁘면 기본 30초를 넘으므로 제한 시간을 늘린다 (확인 내용은 같음)
+    test.slow();
     for(const path of ["/basic", "/basic/greet", "/basic/c-particle", "/intermediate/cafe", "/intermediate/pattern", "/advanced/keigo", "/travel/cards", "/toeic/part5"]){
       await page.goto(path); await hydrated(page);
       // 표만 있는 주제(경어)와 카드·문제 주제는 발음 버튼 대신 다른 버튼을 쓴다
@@ -307,6 +309,8 @@ test.describe("웹앱 동작", () => {
     await page.goto("/basic/food"); await hydrated(page);
     const sec = page.locator("#s1-food");
     await press(page, sec.locator(".quiz-start"));
+    // 주제 문제 풀기에는 단계·주제 표시(v2.5 시험 전용)가 붙지 않는다
+    await expect(page.locator("dialog.quiz-dialog .quiz-type")).not.toContainText("›");
     const { dialog, total } = await answerAll(page);
     expect(total).toBe(10);
     const result = await dialog.locator(".quiz-result p").first().innerText();

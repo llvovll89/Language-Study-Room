@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STAGES, TOEIC, TRAVEL } from "../../../data/index.js";
-import { BLANK, buildQuiz, clozeFor, englishOnly, markersOf, quizzable, toQItems, updateWrong, type QLang } from "../../app/lib/quiz.ts";
+import { BLANK, buildExam, buildQuiz, clozeFor, englishOnly, markersOf, quizzable, toQItems, updateWrong, type ExamSource, type QLang } from "../../app/lib/quiz.ts";
 
 /* 재현 가능한 난수 */
 const seeded = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -99,4 +99,51 @@ test("TOEIC: 표현 섹션은 영어로만, Part 5는 원래 보기와 정답·�
     assert.equal(q.explanation, exp);
     assert.equal(q.prompt.replace(BLANK, choices[ans]), stem.replace(/_{5,}/, choices[ans]));
   }
+});
+
+/* ───────── v2.5 랜덤 시험 ───────── */
+const SLUG_OF = ["basic", "intermediate", "advanced"];
+const sourcesOf = (...stages: number[]): ExamSource[] =>
+  stages.flatMap(i => STAGES[i].sections.map(section => ({ section, stageSlug: SLUG_OF[i] })));
+const itemKey = (id: string) => id.split(":").slice(0, 2).join(":");
+
+test("buildExam: 고른 단계의 섹션에서만, 같은 항목은 한 번만 나온다", () => {
+  const sources = sourcesOf(0, 1);
+  const ids = new Set(sources.map(s => s.section.id));
+  const qs = buildExam(sources, { langs: LANGS, tts: true, count: 30, rng: seeded(1) });
+  assert.equal(qs.length, 30);
+  for(const q of qs) assert.ok(ids.has(q.id.split(":")[0]), q.id);
+  assert.equal(new Set(qs.map(q => itemKey(q.id))).size, qs.length);
+});
+
+test("buildExam: count만큼 나오고, 후보가 적으면 만든 만큼만", () => {
+  assert.equal(buildExam(sourcesOf(0), { langs: LANGS, tts: false, count: 10, rng: seeded(2) }).length, 10);
+  const greet = sourcesOf(0).filter(s => s.section.id === "s1-greet");
+  const qs = buildExam(greet, { langs: LANGS, tts: false, count: 999, rng: seeded(2) });
+  assert.ok(qs.length > 0 && qs.length <= toQItems(greet[0].section).length, String(qs.length));
+});
+
+test("buildExam: 켠 언어만, TTS가 없으면 듣기 문제 없음", () => {
+  const qs = buildExam(sourcesOf(0, 1, 2), { langs: ["zh"], tts: false, count: 30, rng: seeded(4) });
+  assert.equal(qs.length, 30);
+  for(const q of qs){ assert.equal(q.lang, "zh", q.id); assert.notEqual(q.type, "listen", q.id); }
+});
+
+test("buildExam: 같은 seed면 같은 시험", () => {
+  const opt = () => ({ langs: LANGS, tts: true, count: 20, rng: seeded(7) });
+  assert.deepEqual(buildExam(sourcesOf(0, 2), opt()), buildExam(sourcesOf(0, 2), opt()));
+});
+
+test("buildExam: 여러 단계를 고르면 각 단계에서 나온다", () => {
+  const qs = buildExam(sourcesOf(0, 1, 2), { langs: LANGS, tts: true, count: 60, rng: seeded(3) });
+  for(const prefix of ["s1-", "s2-", "s3-"]) assert.ok(qs.some(q => q.id.startsWith(prefix)), prefix);
+});
+
+test("buildExam: 글자표·표·영어 전용 섹션은 후보가 아니다", () => {
+  const sources: ExamSource[] = [
+    ...TOEIC.sections.map(section => ({ section, stageSlug: "toeic" })),
+    ...STAGES[0].sections.filter(s => s.type === "kana" || s.type === "pinyin" || s.type === "table").map(section => ({ section, stageSlug: "basic" })),
+  ];
+  assert.ok(sources.length > 3);
+  assert.equal(buildExam(sources, { langs: LANGS, tts: true, count: 10, rng: seeded(5) }).length, 0);
 });

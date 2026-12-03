@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Section } from "@data";
 import { BLANK, buildQuiz, englishOnly, quizzable, readWrong, updateWrong, WRONG_KEY, type QLang, type Question } from "~/lib/quiz";
 import { jaSpeech, speak } from "~/lib/speech";
@@ -20,7 +20,11 @@ const sayText = (q: Question) => (q.lang === "ja" ? jaSpeech(q.source.ja.text, q
 const loadWrong = () => readWrong(k => getStore.get(k));
 const saveWrong = (list: string[]) => getStore.set(WRONG_KEY, JSON.stringify(list));
 
-function QuizDialog({ questions, onClose }: { questions: Question[]; onClose: () => void }){
+/** label: 문제 위 표시에 덧붙일 말 (랜덤 시험의 "기본 › 인사"), result: 결과 화면에 덧붙일 내용 (틀린 문제 id를 받음) */
+export function QuizDialog({ questions, onClose, label, result }: {
+  questions: Question[]; onClose: () => void;
+  label?: (q: Question) => string; result?: (wrongIds: string[]) => ReactNode;
+}){
   const ref = useRef<HTMLDialogElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const { showPron, tts } = useSettings();
@@ -64,14 +68,15 @@ function QuizDialog({ questions, onClose }: { questions: Question[]; onClose: ()
         </div>
 
         {done ? (
-          <div className="quiz-result flex-1 flex flex-col justify-center items-center text-center gap-4">
-            <p className="text-6xl font-bold tabular-nums m-0">{score} / {questions.length}</p>
+          <div className="quiz-result flex-1 min-h-0 overflow-y-auto flex flex-col items-center text-center gap-4 py-6">
+            <p className="text-6xl font-bold tabular-nums m-0 mt-auto">{score} / {questions.length}</p>
             <p className="text-ink-2 m-0">{score === questions.length ? "모두 맞혔어요! 🎉" : `틀린 ${questions.length - score}문제는 오답 노트에 저장했어요.`}</p>
-            <button type="button" onClick={() => ref.current?.close()} className="rounded-full bg-ink text-paper px-6 min-h-12 font-medium">닫기</button>
+            {result?.(wrongIds)}
+            <button type="button" onClick={() => ref.current?.close()} className="rounded-full bg-ink text-paper px-6 min-h-12 font-medium mb-auto">닫기</button>
           </div>
         ) : (
           <div className="flex-1 flex flex-col py-6 min-h-0 overflow-y-auto">
-            <p className="quiz-type text-xs font-bold mb-3" style={{ color: `var(--${q.lang})` }}>{TYPE_LABEL[q.type]} · {LANG_LABEL[q.lang]}</p>
+            <p className="quiz-type text-xs font-bold mb-3" style={{ color: `var(--${q.lang})` }}>{TYPE_LABEL[q.type]} · {LANG_LABEL[q.lang]}{label ? ` · ${label(q)}` : ""}</p>
 
             {q.type === "listen" ? (
               <button type="button" onClick={() => speak(sayText(q), TTS_LANG[q.lang])} className="quiz-play self-start rounded-2xl bg-ink text-paper px-6 py-5 text-lg font-medium">🔊 다시 듣기</button>
