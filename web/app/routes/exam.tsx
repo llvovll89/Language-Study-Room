@@ -109,7 +109,8 @@ export default function ExamPage(){
   const start = () => {
     if(!canStart) return;
     setPending(chosen);
-    for(const l of chosen) fetchers[l].load(`/${l}`);
+    // 이미 받은 단계는 다시 받지 않는다 (같은 빌드 안에서 데이터는 같고, 다시 받기가 실패하면 풀던 시험 화면이 오류 화면으로 바뀐다)
+    for(const l of chosen) if(!fetchers[l].data) fetchers[l].load(`/${l}`);
   };
 
   if(!ready){

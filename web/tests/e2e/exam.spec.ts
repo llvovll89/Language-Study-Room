@@ -92,4 +92,25 @@ test.describe("랜덤 시험", () => {
     await hydrated(page);
     await expect(page.locator(".quiz-retry")).toBeVisible();
   });
+
+  // 서비스 워커가 저장본으로 응답하면 요청 실패를 흉내 낼 수 없으므로 막는다
+  test.describe(() => {
+    test.use({ serviceWorkers: "block" });
+    test("같은 난이도로 다시 시작하면 받아 둔 데이터를 써서, 다시 받기 실패로 시험 화면이 사라지지 않는다", async ({ page }) => {
+      await page.goto("/exam"); await hydrated(page);
+      await press(page, start(page));
+      const dialog = page.locator("dialog.quiz-dialog");
+      await expect(dialog.locator(".quiz-progress")).toHaveText("1 / 10");
+      await press(page, dialog.getByRole("button", { name: "닫기" }));
+      await expect(dialog).toHaveCount(0);
+      // 이후 단계 데이터 요청은 실패한다 (예: 오프라인이고 저장본 없음)
+      await page.route("**/basic.data*", r => r.abort());
+      await press(page, start(page));
+      await expect(dialog.locator(".quiz-progress")).toHaveText("1 / 10");
+      await page.waitForTimeout(1000);
+      await expect(page.locator(".exam-error")).toHaveCount(0);
+      await expect(dialog).toBeVisible();
+    });
+
+  });
 });
