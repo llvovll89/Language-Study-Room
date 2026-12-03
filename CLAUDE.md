@@ -28,8 +28,9 @@
 - 단일 HTML: `build.mjs`, `styles.css`, `runtime.js`
 - `tests/`: 단일 HTML용 E2E(iphone13-nojs, iphone13-js, desktop-chromium)와 공용 단위 테스트(`tests/unit/`)
 - `web/`
-  - `react-router.config.ts`: `ssr:false`이고 모든 경로를 prerender합니다. 목록은 `app/lib/topics.ts`의 `allPaths`가 데이터에서 만듭니다 (`/`, 단계 5개, 주제 페이지).
-  - `app/routes/`: `home.tsx`, `stage.tsx`(`/:stage` 주제 목록 + 단계 전체 검색), `topic.tsx`(`/:stage/:topic` 주제 하나, v2.4~)
+  - `react-router.config.ts`: `ssr:false`이고 모든 경로를 prerender합니다. 목록은 `app/lib/topics.ts`의 `allPaths`가 데이터에서 만듭니다 (`/`, `/exam`, 단계 5개, 주제 페이지).
+  - `app/routes/`: `home.tsx`, `exam.tsx`(`/exam` 랜덤 시험, v2.5~), `stage.tsx`(`/:stage` 주제 목록 + 단계 전체 검색), `topic.tsx`(`/:stage/:topic` 주제 하나, v2.4~)
+  - 랜덤 시험은 콘텐츠를 자기 loader에 넣지 않고, 미리 받아 둔 단계 목록 데이터를 단계별 `useFetcher`로 불러와 `buildExam`으로 출제합니다. fetcher 요청에는 `?_routes=` 쿼리가 붙으므로 `sw.mjs`가 이 쿼리를 무시합니다 (오프라인).
   - 주제 주소: 섹션 id에서 앞의 `s1-`, `t-`, `e-`를 뗀 것 (`s1-greet` → `/basic/greet`). 묶음은 데이터의 단계별 `parts`
   - `app/components/`
     - `cells.tsx`: 언어별 칸, 발음, 듣기 버튼
@@ -40,7 +41,7 @@
     - `quiz.tsx`: 섹션 아래 문제 풀기와 오답 노트
     - `toeic.tsx`: TOEIC 표현 카드와 Part 5 문제 카드
     - `update.tsx`: 서비스 워커 등록과 자동 업데이트(`usePWAUpdate`), 업데이트 안내. 적용 규칙은 `app/lib/pwaUpdate.ts` (v2.4.1~)
-  - `app/lib/quiz.ts`: 문제 자동 생성 (순수 함수, 난수 주입). 단위 테스트 `web/tests/unit/` (Node type stripping으로 바로 실행)
+  - `app/lib/quiz.ts`: 문제 자동 생성 (순수 함수, 난수 주입). `buildQuiz`(주제 하나), `buildExam`(랜덤 시험, 여러 주제). 단위 테스트 `web/tests/unit/` (Node type stripping으로 바로 실행)
   - `app/state/settings.tsx`: 공부할 언어, 가리기, 발음 표시 (localStorage `tri.langs`, `tri.pron`, `tri.slug`)
   - `app/app.css`
     - `@theme`: 디자인 토큰
