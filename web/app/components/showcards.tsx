@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CardSection, ListItem } from "@data";
-import { speak } from "~/lib/speech";
+import { jaSpeech, speak } from "~/lib/speech";
 import { HTML_LANG, LANG_LABEL, TTS_LANG, type Foreign } from "~/lib/stages";
 import { getStore, useSettings } from "~/state/settings";
 import { Pron } from "./cells";
@@ -64,7 +64,7 @@ function ShowDialog({ item, onClose }: { item: ListItem | null; onClose: () => v
           <div className="flex items-end gap-3 border-t border-line pt-4">
             <p className="m-0 flex-1 text-base text-ink-2"><span className="text-xs font-bold text-ko block">한국어</span>{item[0]}</p>
             {tts && (
-              <button type="button" onClick={() => speak(lang === "ja" ? item[1][1] || item[1][0] : textOf(item, lang), TTS_LANG[lang])}
+              <button type="button" onClick={() => speak(lang === "ja" ? jaSpeech(item[1][0], item[1][1]) : textOf(item, lang), TTS_LANG[lang])}
                 className="rounded-full bg-ink text-paper px-5 min-h-12 font-medium">🔊 들려주기</button>
             )}
           </div>

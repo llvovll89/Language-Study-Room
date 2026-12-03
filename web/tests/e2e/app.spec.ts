@@ -129,6 +129,21 @@ test.describe("웹앱 동작", () => {
     expect(await spoken(page)).toEqual([{ text: "妈", lang: "zh-CN" }]);
   });
 
+  test("일본어 발음은 한자가 섞인 원문으로, '/'는 쉼표로 쉬어 읽는다 (v2.4.3)", async ({ page }) => {
+    await page.goto("/basic/basic"); await hydrated(page);
+    await press(page, page.locator("#s1-basic .entry").filter({ hasText: "大丈夫です" }).locator(".cell.ja .say"));
+    expect(await spoken(page)).toEqual([{ text: "大丈夫です", lang: "ja-JP" }]);
+    // 기록은 페이지를 열 때마다 새로 시작한다
+    await page.goto("/basic/num"); await hydrated(page);
+    const zero = page.locator("#s1-num .entry").filter({ hasText: "ゼロ / 零" });
+    await press(page, zero.locator(".cell.ja .say"));
+    await press(page, page.locator("#s1-num .entry").filter({ hasText: "四" }).first().locator(".cell.ja .say"));
+    expect(await spoken(page)).toEqual([
+      { text: "ゼロ、れい", lang: "ja-JP" },
+      { text: "よん、し", lang: "ja-JP" },
+    ]);
+  });
+
   test("공부할 언어를 끄면 열과 전용 주제가 사라지고, 새로고침해도 유지된다", async ({ page }) => {
     await page.goto("/basic/greet"); await hydrated(page);
     await openSettings(page);

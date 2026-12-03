@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Section } from "@data";
 import { BLANK, buildQuiz, englishOnly, quizzable, readWrong, updateWrong, WRONG_KEY, type QLang, type Question } from "~/lib/quiz";
-import { speak } from "~/lib/speech";
+import { jaSpeech, speak } from "~/lib/speech";
 import { HTML_LANG, LANG_LABEL, TTS_LANG } from "~/lib/stages";
 import { getStore, useSettings } from "~/state/settings";
 import { Pron } from "./cells";
@@ -14,7 +14,7 @@ const TYPE_LABEL: Record<Question["type"], string> = {
   meaning: "뜻 고르기", foreign: "외국어 고르기", listen: "듣고 고르기", cloze: "빈칸 채우기", part5: "Part 5 문제",
 };
 const FONT: Record<QLang, string> = { ja: "font-mincho", zh: "font-hanzi", en: "font-sans" };
-const sayText = (q: Question) => (q.lang === "ja" ? q.source.ja.sub || q.source.ja.text : q.source[q.lang].text);
+const sayText = (q: Question) => (q.lang === "ja" ? jaSpeech(q.source.ja.text, q.source.ja.sub) : q.source[q.lang].text);
 
 /** 오답 노트 목록 (여러 섹션이 같이 쓰므로 storage 이벤트 대신 열 때마다 다시 읽는다) */
 const loadWrong = () => readWrong(k => getStore.get(k));

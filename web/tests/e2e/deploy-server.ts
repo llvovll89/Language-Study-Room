@@ -21,7 +21,8 @@ export async function deployServer(){
     const safe = normalize(path).replace(/^(\.\.[/\\])+/, "");
     for(const file of [join(root, safe), join(root, safe, "index.html"), join(root, `${safe}.html`)]){
       if(!file.startsWith(root) || !await isFile(file)) continue;
-      if(safe === "/sw.js"){
+      // URL 경로로 비교한다 (Windows의 normalize는 "/sw.js"를 "\sw.js"로 바꾼다)
+      if(path === "/sw.js"){
         res.writeHead(200, { "content-type": TYPES[".js"], "cache-control": "public, max-age=0, must-revalidate" });
         return res.end(`${await readFile(file, "utf8")}\n// deploy ${version}\n`);
       }
