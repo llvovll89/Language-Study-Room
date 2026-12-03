@@ -20,7 +20,7 @@ const sayText = (q: Question) => (q.lang === "ja" ? jaSpeech(q.source.ja.text, q
 const loadWrong = () => readWrong(k => getStore.get(k));
 const saveWrong = (list: string[]) => getStore.set(WRONG_KEY, JSON.stringify(list));
 
-function QuizDialog({ questions, onClose }: { questions: Question[]; onClose: () => void }){
+export function QuizDialog({ questions, onClose }: { questions: Question[]; onClose: () => void }){
   const ref = useRef<HTMLDialogElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const { showPron, tts } = useSettings();

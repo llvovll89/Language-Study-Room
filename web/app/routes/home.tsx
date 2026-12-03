@@ -58,6 +58,17 @@ export default function Home(){
           </div>
         </section>
 
+        <section aria-label="랜덤 시험" className="max-w-[1240px] mx-auto px-4 md:px-8 pb-4">
+          <Link to="/exam" className="exam-card flex items-center gap-4 bg-raised border border-line rounded-2xl px-6 py-5 hover:border-ink transition-colors">
+            <span className="text-[32px] leading-none" aria-hidden="true">🎲</span>
+            <span className="flex-1 min-w-0">
+              <b className="block text-lg font-bold">랜덤 시험</b>
+              <span className="block text-sm text-ink-2">기본, 중급, 심화 중 난이도를 골라 여러 주제에서 무작위로 풀어 봅니다</span>
+            </span>
+            <span className="text-ink-2" aria-hidden="true">›</span>
+          </Link>
+        </section>
+
         <section aria-label="학습 단계" className="max-w-[1240px] mx-auto px-4 md:px-8 pb-16 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stages.map(st => {
             const { concepts, items } = st;

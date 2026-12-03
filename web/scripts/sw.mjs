@@ -36,6 +36,8 @@ const { count, size, warnings } = await generateSW({
   swDest: `${dir}sw.js`,
   importScripts: ["sw-cleanup.js"],
   directoryIndex: "index.html",
+  // v2.5: 랜덤 시험의 fetcher는 /basic.data?_routes=routes/stage 로 요청한다 → 쿼리를 무시해야 미리 받은 데이터와 맞는다
+  ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^_routes$/],
   maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
   cleanupOutdatedCaches: true,
   clientsClaim: true,

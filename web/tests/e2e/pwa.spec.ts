@@ -69,6 +69,21 @@ test.describe("PWA", () => {
     await context.setOffline(false);
   });
 
+  /* v2.5: 시험은 미리 받은 단계 목록 데이터를 쓴다 (fetcher 요청의 ?_routes= 쿼리를 무시해야 맞음) */
+  test("오프라인: 시험 페이지에서 세 난이도 시험을 시작할 수 있다", async ({ page, context }) => {
+    await page.goto("/"); await hydrated(page);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); await hydrated(page);
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+    await context.setOffline(true);
+    await page.goto("/exam"); await hydrated(page);
+    for(const slug of ["intermediate", "advanced"]) await page.locator(`#exam-${slug}`).click();
+    await page.locator(".exam-start").click();
+    await expect(page.locator("dialog.quiz-dialog .quiz-progress")).toHaveText("1 / 10");
+    await context.setOffline(false);
+  });
+
   /* v2.4.1 자동 업데이트: 테스트마다 따로 띄운 서버에서 deploy()로 sw.js를 바꿔 '새 버전 배포'를 흉내 낸다 */
   test.describe("자동 업데이트", () => {
     let srv: Awaited<ReturnType<typeof deployServer>>;

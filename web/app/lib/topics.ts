@@ -13,6 +13,8 @@ export const topicPath = (stage: string, sectionId: string) => `/${stage}/${topi
 /** prerender할 모든 주소: 홈, 단계 목록, 주제 페이지 */
 export const allPaths = (stages: { sections: { id: string }[] }[]) => [
   "/",
+  // 랜덤 시험 (v2.5)
+  "/exam",
   ...stages.flatMap((st, i) => [`/${SLUGS[i]}`, ...st.sections.map(s => topicPath(SLUGS[i], s.id))]),
 ];
 

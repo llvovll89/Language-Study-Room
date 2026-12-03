@@ -25,7 +25,9 @@ test("주제 주소는 단계 안에서 겹치지 않고 주소에 쓸 수 있�
 test("prerender 목록에 홈, 단계 5개, 모든 주제가 한 번씩 있다", () => {
   const paths = allPaths(ALL);
   const topics = ALL.reduce((n, st) => n + st.sections.length, 0);
-  assert.equal(paths.length, 1 + SLUGS.length + topics);
+  // 홈, 시험(v2.5), 단계 목록, 주제 페이지
+  assert.equal(paths.length, 1 + 1 + SLUGS.length + topics);
+  assert.ok(paths.includes("/exam"));
   assert.equal(new Set(paths).size, paths.length);
   for(const slug of SLUGS) assert.ok(paths.includes(`/${slug}`), slug);
   assert.ok(paths.includes("/basic/greet"));
