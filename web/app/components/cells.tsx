@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { tokenizePron, type PronNode } from "@lib/pron.mjs";
 import type { EnField, JaField, ZhField } from "@data";
-import { speak } from "~/lib/speech";
+import { jaSpeech, speak } from "~/lib/speech";
 import { LANG_LABEL, TTS_LANG, type Foreign, type LangCode } from "~/lib/stages";
 import { useSettings } from "~/state/settings";
 
@@ -63,7 +63,7 @@ export const JaCell = ({ ja: [ja, kana, pron] }: { ja: JaField }) => {
     <Cell lang="ja">{b => <>
       <div className="row">
         <span lang="ja" className={`txt${b}`}>{ruby ? <ruby>{ja}{showPron && <rt>{kana}</rt>}</ruby> : ja}</span>
-        <Say text={kana || ja} lang="ja" />
+        <Say text={jaSpeech(ja, kana)} lang="ja" />
       </div>
       {showPron && kana && !ruby && <span lang="ja" className={`yomi${b}`}>{kana}</span>}
       {showPron && <Pron text={pron} lang="ja" className={b.trim()} />}
