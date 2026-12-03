@@ -307,6 +307,8 @@ test.describe("웹앱 동작", () => {
     await page.goto("/basic/food"); await hydrated(page);
     const sec = page.locator("#s1-food");
     await press(page, sec.locator(".quiz-start"));
+    // 주제 문제 풀기에는 단계·주제 표시(v2.5 시험 전용)가 붙지 않는다
+    await expect(page.locator("dialog.quiz-dialog .quiz-type")).not.toContainText("›");
     const { dialog, total } = await answerAll(page);
     expect(total).toBe(10);
     const result = await dialog.locator(".quiz-result p").first().innerText();

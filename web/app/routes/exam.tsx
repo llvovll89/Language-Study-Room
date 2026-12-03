@@ -15,6 +15,7 @@ import type { Route } from "./+types/exam";
 const LEVELS = ["basic", "intermediate", "advanced"] as const;
 type Level = (typeof LEVELS)[number];
 const COUNTS = [10, 20, 30] as const;
+interface TopicInfo { title: string; path: string; stageShort: string }
 
 export const meta: Route.MetaFunction = () => [
   { title: "랜덤 시험 · 네 언어 공부노트" },
@@ -75,6 +76,36 @@ export default function ExamPage(){
     if(qs.length) setQuestions(qs);
   }, [pending, loaded]);
 
+  // 섹션 id → 단계·주제 (문제 위 표시와 결과의 주제 링크)
+  const topicOf = (secId: string): TopicInfo | undefined => {
+    for(const l of LEVELS){
+      const t = fetchers[l].data?.parts.flatMap(p => p.topics).find(x => x.id === secId);
+      if(t) return { title: t.title, path: t.path, stageShort: stages.find(s => s.slug === l)?.short ?? l };
+    }
+    return undefined;
+  };
+  const label = (q: Question) => { const t = topicOf(q.id.split(":")[0]); return t ? `${t.stageShort} › ${t.title}` : ""; };
+  const result = (wrongIds: string[]) => {
+    const wrong = questions?.filter(q => wrongIds.includes(q.id)) ?? [];
+    if(!wrong.length) return null;
+    return (
+      <div className="w-full text-left mt-2">
+        <h2 className="text-sm font-bold mb-2">틀린 문제</h2>
+        <ul className="exam-wrong list-none p-0 m-0 grid gap-1.5">
+          {wrong.map(q => {
+            const t = topicOf(q.id.split(":")[0]);
+            return (
+              <li key={q.id} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl border border-line bg-sheet px-4 py-2.5">
+                <span className="text-ink">{q.source.ko}</span>
+                {t && <Link to={t.path} className="text-sm text-ink-2 underline underline-offset-2">{t.stageShort} › {t.title}</Link>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+
   const start = () => {
     if(!canStart) return;
     setPending(chosen);
@@ -131,7 +162,7 @@ export default function ExamPage(){
         {pending ? "준비 중…" : "시험 시작"}
       </button>
 
-      {questions && <QuizDialog questions={questions} onClose={() => setQuestions(null)} />}
+      {questions && <QuizDialog questions={questions} onClose={() => setQuestions(null)} label={label} result={result} />}
     </Shell>
   );
 }

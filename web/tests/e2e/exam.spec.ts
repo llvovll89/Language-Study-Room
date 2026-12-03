@@ -21,6 +21,19 @@ test.describe("랜덤 시험", () => {
 
   const start = (page: Page) => page.locator(".exam-start");
 
+  /* 모든 문제에서 첫 보기를 고르고 결과까지 간다 */
+  const finishExam = async (page: Page) => {
+    const dialog = page.locator("dialog.quiz-dialog");
+    const total = Number((await dialog.locator(".quiz-progress").innerText()).split("/")[1]);
+    for(let n = 0; n < total; n++){
+      await expect(dialog.locator(".quiz-progress")).toHaveText(`${n + 1} / ${total}`);
+      await press(page, dialog.locator(".quiz-choices button").first());
+      await press(page, dialog.locator(".quiz-next"));
+    }
+    const score = Number((await dialog.locator(".quiz-result p").first().innerText()).split("/")[0].trim());
+    return { dialog, total, score };
+  };
+
   test("기본+중급 10문항으로 시작하면 시험이 열린다", async ({ page }) => {
     await page.goto("/exam"); await hydrated(page);
     await expect(page.locator(".exam-nojs")).toHaveCount(0);
@@ -52,5 +65,31 @@ test.describe("랜덤 시험", () => {
     await press(page, start(page));
     await expect(page.locator(".exam-error")).toHaveText("시험 문제를 불러오지 못했어요");
     await expect(page.locator("dialog.quiz-dialog")).toHaveCount(0);
+  });
+
+  test("시험 문제에는 단계와 주제가 보이고, 결과에 틀린 문제와 그 주제 링크가 나온다", async ({ page }) => {
+    await page.goto("/exam"); await hydrated(page);
+    await press(page, start(page));
+    const dialog = page.locator("dialog.quiz-dialog");
+    await expect(dialog.locator(".quiz-type")).toContainText(" · 기본 › ");
+    const { total, score } = await finishExam(page);
+    expect(total).toBe(10);
+    const wrong = dialog.locator(".exam-wrong li");
+    await expect(wrong).toHaveCount(10 - score);
+    for(const href of await wrong.locator("a").evaluateAll(as => as.map(a => a.getAttribute("href")))) expect(href).toMatch(/^\/basic\/[a-z0-9-]+$/);
+  });
+
+  test("시험에서 틀린 문제는 그 주제의 오답 다시 풀기에 잡힌다", async ({ page }) => {
+    await page.goto("/exam"); await hydrated(page);
+    await press(page, start(page));
+    const { dialog, score } = await finishExam(page);
+    // 첫 보기만 고르면 10문제를 모두 맞힐 확률은 (1/4)^10 정도라 사실상 틀린 문제가 있다
+    expect(score).toBeLessThan(10);
+    const link = dialog.locator(".exam-wrong a").first();
+    const href = (await link.getAttribute("href"))!;
+    await press(page, link);
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await hydrated(page);
+    await expect(page.locator(".quiz-retry")).toBeVisible();
   });
 });
